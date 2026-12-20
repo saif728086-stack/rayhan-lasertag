@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>LaserTag — রায়হানের Laser Tag</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#070714;color:#e8f6ff;font-family:system-ui,'Noto Sans Bengali',sans-serif;min-height:100dvh;overflow-x:hidden}
+.screen{display:none;min-height:100dvh;padding:20px 16px 32px;flex-direction:column;align-items:center}
+.screen.on{display:flex}
+h1{font-size:42px;letter-spacing:2px;color:#00f0ff;text-shadow:0 0 18px #00f0ff,0 0 42px #7b2fff;margin-top:28px;text-align:center}
+h1 span{color:#ff2e88;text-shadow:0 0 18px #ff2e88}
+.sub{color:#9db8d2;margin:8px 0 26px;text-align:center}
+input{width:100%;max-width:340px;padding:15px;border-radius:14px;border:2px solid #26355e;background:#10162e;color:#fff;font-size:18px;text-align:center;margin-bottom:12px;outline:none}
+input:focus{border-color:#00f0ff}
+.btn{width:100%;max-width:340px;padding:16px;border:none;border-radius:16px;font-size:19px;font-weight:800;cursor:pointer;margin-bottom:12px;color:#04121a;background:linear-gradient(90deg,#00f0ff,#37ff9a);box-shadow:0 0 22px #00f0ff55}
+.btn.pink{background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;box-shadow:0 0 22px #ff2e8855}
+.btn.ghost{background:#141b36;color:#bfe9ff;border:2px solid #26355e;box-shadow:none}
+.btn:disabled{opacity:.45}
+.code{font-size:56px;font-weight:900;letter-spacing:14px;color:#37ff9a;text-shadow:0 0 24px #37ff9a;margin:14px 0}
+.card{width:100%;max-width:360px;background:#10162e;border:2px solid #26355e;border-radius:18px;padding:16px;margin-bottom:12px}
+.prow{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;border-bottom:1px solid #1d2749;font-size:17px}
+.prow:last-child{border-bottom:none}
+.hearts{color:#ff2e88;letter-spacing:2px}
+.dead{opacity:.4;text-decoration:line-through}
+.err{color:#ff5c5c;min-height:22px;text-align:center;margin-bottom:8px}
+.note{color:#7e93b5;font-size:13px;text-align:center;max-width:340px;line-height:1.5}
+/* game */
+#game{padding:0;position:relative;background:#000}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:radial-gradient(circle at 50% 40%,#1b2a52,#070714 75%)}
+#noCam{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;color:#ffd166;font-size:17px;line-height:1.6;background:radial-gradient(circle at 50% 40%,#1b2a52,#070714 75%)}
+.cross{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:110px;height:110px;pointer-events:none}
+.cross:before{content:'';position:absolute;inset:0;border:3px solid #00f0ff;border-radius:50%;box-shadow:0 0 16px #00f0ff,inset 0 0 16px #00f0ff66}
+.cross:after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;background:#ff2e88;border-radius:50%;box-shadow:0 0 12px #ff2e88}
+.tick{position:absolute;background:#00f0ff;box-shadow:0 0 8px #00f0ff}
+.t1{left:50%;top:-16px;width:3px;height:26px;margin-left:-1.5px}.t2{left:50%;bottom:-16px;width:3px;height:26px;margin-left:-1.5px}
+.t3{top:50%;left:-16px;height:3px;width:26px;margin-top:-1.5px}.t4{top:50%;right:-16px;height:3px;width:26px;margin-top:-1.5px}
+.gun{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);font-size:74px;filter:drop-shadow(0 0 14px #00f0ff);pointer-events:none;transition:transform .07s}
+.gun.kick{transform:translateX(-50%) translateY(12px) rotate(-4deg)}
+.hud{position:absolute;top:0;left:0;right:0;padding:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.pill{background:#070714cc;border:2px solid #26355e;border-radius:14px;padding:8px 12px;font-weight:700}
+#timer{font-size:24px;color:#37ff9a}
+#plist{position:absolute;top:76px;left:14px;background:#070714bb;border:2px solid #26355e;border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.7;pointer-events:none}
+.controls{position:absolute;bottom:0;left:0;right:0;padding:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+#fire{flex:none;width:104px;height:104px;border-radius:50%;border:4px solid #fff;background:radial-gradient(circle,#ff5c5c,#c4003a);color:#fff;font-size:24px;font-weight:900;box-shadow:0 0 30px #ff2e88;cursor:pointer}
+#fire:active{transform:scale(.93)}
+#fire:disabled{opacity:.4}
+.smallbtn{white-space:nowrap;padding:14px 16px;border-radius:14px;border:2px solid #26355e;background:#10162eee;color:#bfe9ff;font-weight:800;font-size:16px;cursor:pointer}
+#ammo{font-size:20px;font-weight:800;color:#ffd166}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#hitBanner{position:absolute;top:34%;left:0;right:0;text-align:center;font-size:30px;font-weight:900;color:#ff2e88;text-shadow:0 0 20px #ff2e88;display:none;pointer-events:none}
+.sheet{position:fixed;inset:0;background:#070714e8;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.on{display:flex}
+.sheetbox{background:#10162e;border-top:3px solid #00f0ff;border-radius:22px 22px 0 0;padding:20px 16px 30px;width:100%;max-width:440px;text-align:center}
+.sheetbox img{width:170px;border-radius:14px;border:2px solid #26355e;margin-bottom:14px}
+.target{position:absolute;left:0;top:0;width:74px;height:74px;border-radius:50%;border:4px solid #ff2e88;background:radial-gradient(circle,#fff 0 12%,#ff2e88 13% 38%,#fff 39% 62%,#ff2e88 63%);box-shadow:0 0 24px #ff2e88;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:34px;will-change:transform}
+.target.locked{border-color:#37ff9a;box-shadow:0 0 34px #37ff9a}
+#edgeArrow{position:absolute;left:0;top:0;font-size:44px;color:#ffd166;text-shadow:0 0 16px #ff8a00;pointer-events:none;display:none;will-change:transform;z-index:5}
+#edgeLabel{position:absolute;left:0;top:0;background:#070714cc;border:2px solid #ffd166;color:#ffd166;border-radius:10px;padding:2px 8px;font-weight:800;font-size:14px;pointer-events:none;display:none;will-change:transform;z-index:5}
+#sensorNote{position:absolute;top:132px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#070714cc;border:2px solid #26355e;border-radius:12px;padding:7px 12px;font-size:14px;text-align:center;display:none;pointer-events:none;z-index:5}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px}
+.gallery figure{background:#10162e;border:2px solid #26355e;border-radius:14px;overflow:hidden}
+.gallery img{width:100%;display:block}
+.gallery figcaption{font-size:12px;padding:7px;color:#bfe9ff}
+.winner{font-size:34px;font-weight:900;color:#ffd166;text-shadow:0 0 22px #ffd166;text-align:center;margin:16px 0}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen on" id="home">
+  <h1>LASER<span>TAG</span></h1>
+  <p class="sub">Camera দিয়ে বন্ধুদের সাথে laser tag 🎯<br>AR লাগবে না, সব phone-এ চলবে</p>
+  <input id="name" placeholder="তোমার নাম / Your name" maxlength="20">
+  <button class="btn" onclick="createRoom()">🏠 Room বানাও / Create Room</button>
+  <input id="joinCode" placeholder="Room code (যেমন K7QX)" maxlength="4" style="text-transform:uppercase">
+  <button class="btn pink" onclick="joinRoom()">🚪 Join করো / Join Room</button>
+  <button class="btn ghost" onclick="startSolo()">🎯 Offline Solo Targets (একা খেলো)</button>
+  <p class="err" id="homeErr"></p>
+  <p class="note">নিয়ম: একই ঘরে/মাঠে বন্ধুরা থাকবে। Camera-তে বন্ধুকে crosshair-এ ধরে FIRE — ছবি উঠবে, কে hit হলো বেছে নাও। HP ৫টা ❤️ শেষ হলে out!</p>
+</div>
+
+<!-- LOBBY -->
+<div class="screen" id="lobby">
+  <h1 style="font-size:30px">ROOM CODE</h1>
+  <div class="code" id="roomCode">----</div>
+  <p class="sub">বন্ধুদের এই code-টা দাও (২–৬ জন)</p>
+  <div class="card" id="lobbyPlayers"></div>
+  <button class="btn" id="startBtn" onclick="startMatch()">▶️ Match শুরু করো (৩ মিনিট)</button>
+  <p class="note" id="lobbyNote"></p>
+</div>
+
+<!-- GAME (online + solo share) -->
+<div class="screen" id="game">
+  <video id="cam" autoplay playsinline muted></video>
+  <div id="noCam">📷 Camera পাওয়া যায়নি<br>Camera permission দাও, আর HTTPS link থেকে খোলো<br>(localhost-এও camera চলে)</div>
+  <div id="targets"></div>
+  <div id="edgeArrow">➤</div>
+  <div id="edgeLabel"></div>
+  <div id="sensorNote"></div>
+  <div class="cross"><div class="tick t1"></div><div class="tick t2"></div><div class="tick t3"></div><div class="tick t4"></div></div>
+  <div class="gun" id="gun">🔫</div>
+  <div class="hud">
+    <div class="pill" id="myHp">❤️❤️❤️❤️❤️</div>
+    <div class="pill" id="timer">3:00</div>
+    <div class="pill" id="scorePill">🎯 0</div>
+  </div>
+  <div id="plist"></div>
+  <div id="hitBanner"></div>
+  <div id="flash"></div>
+  <div class="controls">
+    <div><div id="ammo">🔸🔸🔸🔸🔸🔸</div><button class="smallbtn" id="reloadBtn" onclick="reload()">⟳ Reload</button></div>
+    <button id="fire" onclick="fire()">FIRE</button>
+    <button class="smallbtn" onclick="quitGame()">✕ বের হও</button>
+  </div>
+</div>
+
+<!-- END -->
+<div class="screen" id="end">
+  <h1 style="font-size:32px">🏆 MATCH শেষ!</h1>
+  <div class="winner" id="winner"></div>
+  <div class="card" id="finalPlayers"></div>
+  <h3 style="margin:14px 0;color:#00f0ff">📸 Shot gallery — ছবি দেখে যাচাই করো</h3>
+  <div class="gallery" id="gallery"></div>
+  <button class="btn" style="margin-top:20px" onclick="location.reload()">🔁 আবার খেলো</button>
+</div>
+
+<!-- HIT PICKER SHEET -->
+<div class="sheet" id="picker">
+  <div class="sheetbox">
+    <h3 style="margin-bottom:12px">কে hit হলো? / Who did you hit?</h3>
+    <img id="shotImg" alt="shot">
+    <div id="pickerBtns"></div>
+    <button class="btn ghost" onclick="pickTarget(null)">❌ Miss — কেউ না</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/aim.js"></script>
+<script>
+let socket=null, me=null, roomState=null, mode='online';
+let ammo=6, reloading=false, pendingPhoto=null, timerInt=null;
+let solo={score:0,shots:0,hits:0,photos:[],endsAt:0,targetTimer:null};
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');}
+function beep(f=880,d=0.09,type='square'){try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.18,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+d);}catch(e){}}
+function buzz(p){navigator.vibrate&&navigator.vibrate(p);}
+
+async function startCamera(){
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    $('cam').srcObject=stream; $('noCam').style.display='none';
+  }catch(e){ $('noCam').style.display='flex'; }
+}
+function capturePhoto(){
+  const v=$('cam');
+  if(!v.videoWidth) return null;
+  const c=document.createElement('canvas'); const w=480, h=Math.round(480*v.videoHeight/v.videoWidth);
+  c.width=w;c.height=h; const x=c.getContext('2d');
+  x.drawImage(v,0,0,w,h);
+  x.strokeStyle='#00f0ff';x.lineWidth=3;x.beginPath();x.arc(w/2,h*0.44,42,0,7);x.stroke();
+  x.fillStyle='#ff2e88';x.beginPath();x.arc(w/2,h*0.44,4,0,7);x.fill();
+  return c.toDataURL('image/jpeg',0.65);
+}
+function drawAmmo(){$('ammo').textContent='🔸'.repeat(ammo)+'▫️'.repeat(6-ammo);}
+function reload(){ if(reloading||ammo===6)return; reloading=true;$('reloadBtn').textContent='⟳ ...';beep(440,.12);
+  setTimeout(()=>{ammo=6;reloading=false;drawAmmo();$('reloadBtn').textContent='⟳ Reload';beep(990,.1);},1400); }
+
+function fire(){
+  if(ammo<=0){beep(180,.15);buzz(60);reload();return;}
+  ammo--; drawAmmo();
+  $('gun').classList.add('kick'); setTimeout(()=>$('gun').classList.remove('kick'),90);
+  $('flash').style.opacity=.55; setTimeout(()=>$('flash').style.opacity=0,70);
+  beep(1400,.07); setTimeout(()=>beep(500,.1),60); buzz(45);
+  const photo=capturePhoto();
+  if(mode==='solo'){ soloFire(photo); return; }
+  pendingPhoto=photo;
+  const others=(roomState?roomState.players:[]).filter(p=>p.id!==me&&p.hp>0);
+  $('shotImg').src=photo||'';
+  $('shotImg').style.display=photo?'block':'none';
+  $('pickerBtns').innerHTML=others.map(p=>`<button class="btn pink" onclick="pickTarget('${p.id}')">🎯 ${escapeHtml(p.name)} hit!</button>`).join('');
+  $('picker').classList.add('on');
+}
+function pickTarget(targetId){
+  $('picker').classList.remove('on');
+  socket.emit('shoot',{photo:pendingPhoto,targetId},res=>{
+    if(res&&res.hit){beep(1200,.15,'sine');banner('🎯 HIT!');}
+  });
+  pendingPhoto=null;
+}
+function banner(t){const b=$('hitBanner');b.textContent=t;b.style.display='block';setTimeout(()=>b.style.display='none',1300);}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function hearts(hp){return '❤️'.repeat(Math.max(0,hp))+'🖤'.repeat(Math.max(0,5-hp));}
+
+/* ---------- ONLINE ---------- */
+function connect(){
+  if(socket) return socket;
+  socket=io({transports:['polling']});
+  socket.on('state',st=>{roomState=st;renderState();});
+  socket.on('matchStart',async st=>{roomState=st;mode='online';ammo=6;drawAmmo();$('targets').innerHTML='';$('edgeArrow').style.display='none';$('edgeLabel').style.display='none';$('sensorNote').style.display='none';show('game');startCamera();startTimer(st.endsAt);renderState();banner('▶️ START!');});
+  socket.on('youGotHit',({by,hp})=>{beep(220,.3,'sawtooth');buzz([120,60,120]);banner(`💥 ${by} তোমাকে hit করেছে!`);});
+  socket.on('hitEvent',({by,target,hp})=>{if(by)banner(`🎯 ${by} → ${target}`);});
+  socket.on('errorMsg',m=>alert(m));
+  socket.on('matchEnd',data=>{clearInterval(timerInt);showEnd(data);});
+  return socket;
+}
+function renderState(){
+  if(!roomState)return;
+  $('roomCode').textContent=roomState.code;
+  const isHost=roomState.hostId===me;
+  $('lobbyPlayers').innerHTML=roomState.players.map(p=>`<div class="prow"><span>${p.id===roomState.hostId?'👑 ':''}${escapeHtml(p.name)}${p.id===me?' (তুমি)':''}</span><span class="hearts">${hearts(p.hp)}</span></div>`).join('');
+  $('startBtn').style.display=isHost?'block':'none';
+  $('lobbyNote').textContent=isHost?'বন্ধুরা join করলে Match শুরু করো':'Host match শুরু করলে খেলা শুরু হবে...';
+  const mine=roomState.players.find(p=>p.id===me);
+  if(mine){$('myHp').textContent=hearts(mine.hp);$('scorePill').textContent='🎯 '+mine.hits;
+    if(mine.hp<=0){$('fire').disabled=true;banner('💀 তুমি OUT!');}}
+  $('plist').innerHTML=roomState.players.map(p=>`<div class="${p.hp<=0?'dead':''}">${escapeHtml(p.name)} ${hearts(p.hp)}</div>`).join('');
+}
+function myName(){return $('name').value.trim()||'Player';}
+function createRoom(){connect().emit('createRoom',{name:myName()},res=>{
+  if(!res.ok)return $('homeErr').textContent=res.error; me=res.you; show('lobby');});}
+function joinRoom(){const code=$('joinCode').value.trim().toUpperCase();
+  if(code.length!==4)return $('homeErr').textContent='৪ অক্ষরের code দাও';
+  connect().emit('joinRoom',{code,name:myName()},res=>{
+    if(!res.ok)return $('homeErr').textContent=res.error; me=res.you; show('lobby');});}
+function startMatch(){socket.emit('startMatch',{minutes:3});}
+function startTimer(endsAt){
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    const left=Math.max(0,endsAt-Date.now());
+    const s=Math.ceil(left/1000);
+    $('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    if(left<=0)clearInterval(timerInt);
+  },250);
+}
+function showEnd(data){
+  show('end');
+  $('winner').textContent=data.winner?('🏆 '+data.winner.name+' জিতেছে!'):'Draw!';
+  $('finalPlayers').innerHTML=data.players.map(p=>`<div class="prow"><span>${escapeHtml(p.name)}</span><span>${hearts(p.hp)} 🎯${p.hits}</span></div>`).join('');
+  $('gallery').innerHTML=(data.photos||[]).map(ph=>`<figure><img src="${ph.photo}"><figcaption>${escapeHtml(ph.by)} → ${ph.targetName?escapeHtml(ph.targetName)+' 🎯':'miss'}</figcaption></figure>`).join('')||'<p class="note">কোনো ছবি নেই</p>';
+}
+function quitGame(){ if(mode==='solo')return endSolo(); location.reload(); }
+
+/* ---------- OFFLINE SOLO: WORLD-ANCHORED DRONES ----------
+   Drone থাকে আসল একটা দিকে (bearing+elevation)। Phone ঘোরালে heading
+   বদলায়, drone screen-এ সরে/বাইরে যায় — screen-এর ভিতরে ভাসে না।
+   Sensor না পেলে পুরনো screen-space target fallback। */
+let soloEndTimeout=null;
+async function startSolo(simBearingOffset){
+  mode='solo'; ammo=6; drawAmmo();
+  solo={score:0,shots:0,hits:0,photos:[],endsAt:Date.now()+60000,targetTimer:null,
+        active:true,anchored:false,heading:null,pitch:0,drone:null,droneEl:null,
+        raf:null,spawnCount:0,sim:simBearingOffset!=null};
+  show('game');
+  $('myHp').textContent='⏱️ 60s'; $('scorePill').textContent='⭐ 0';
+  $('fire').disabled=false;
+  startCamera();
+  startTimer(solo.endsAt);
+  clearTimeout(soloEndTimeout);
+  soloEndTimeout=setTimeout(endSolo,60000);
+
+  if(solo.sim){ // screenshot/test hook: fixed simulated heading
+    solo.anchored=true; solo.heading=0; solo.pitch=0;
+    $('plist').innerHTML='<div>🎯 Solo Drone<br>Phone ঘুরিয়ে খুঁজো!</div>';
+    sensorNote('🧭 Drone আসল দিকে আছে — phone ঘুরিয়ে crosshair-এ আনো, তারপর FIRE!');
+    spawnDrone(simBearingOffset);
+    soloLoop();
+    return;
+  }
+  const gotSensor=await enableOrientation();
+  if(!solo.active)return;
+  if(gotSensor){
+    solo.anchored=true;
+    $('plist').innerHTML='<div>🎯 Solo Drone<br>Phone ঘুরিয়ে খুঁজো!</div>';
+    sensorNote('🧭 Drone আসল দিকে আছে — phone ঘুরিয়ে crosshair-এ আনো, তারপর FIRE!',5000);
+    spawnDrone(15); // প্রথমটা কাছেই, শেখার জন্য
+    soloLoop();
+  }else{
+    $('plist').innerHTML='<div>🎯 Solo Targets<br>Target-এ tap করো!</div>';
+    sensorNote('🧭 Sensor পাওয়া যায়নি — drone screen-এই আসবে। Phone ঘুরিয়ে খেলতে sensor permission লাগবে।');
+    spawnTarget();
+    solo.targetTimer=setInterval(spawnTarget,1600);
+  }
+}
+function sensorNote(text,hideMs){
+  const n=$('sensorNote'); n.textContent=text; n.style.display='block';
+  if(hideMs)setTimeout(()=>{if(mode==='solo')n.style.display='none';},hideMs);
+}
+/* DeviceOrientation চালু করো; প্রথম valid reading পেলে true */
+function enableOrientation(){
+  return new Promise(async resolve=>{
+    let done=false;
+    const finish=v=>{if(!done){done=true;resolve(v);}};
+    try{
+      if(typeof DeviceOrientationEvent!=='undefined' &&
+         typeof DeviceOrientationEvent.requestPermission==='function'){
+        const r=await DeviceOrientationEvent.requestPermission(); // iOS
+        if(r!=='granted')return finish(false);
+      }
+    }catch(e){ return finish(false); }
+    if(typeof DeviceOrientationEvent==='undefined')return finish(false);
+    window.addEventListener('deviceorientation',onOrient);
+    setTimeout(()=>finish(solo.heading!=null),1500); // sensor না এলে fallback
+    function onOrient(e){
+      let hp=Aim.headingPitchFromOrientation(e.alpha,e.beta,e.gamma);
+      if(!hp && e.webkitCompassHeading!=null)
+        hp={heading:e.webkitCompassHeading,pitch:0};
+      if(!hp)return;
+      solo.heading=Aim.smoothHeading(solo.heading,hp.heading,0.35);
+      solo.pitch=solo.pitch+(hp.pitch-solo.pitch)*0.35;
+      finish(true);
+    }
+    solo.onOrient=onOrient;
+  });
+}
+function spawnDrone(offsetDeg){
+  if(!solo.active||Date.now()>solo.endsAt)return;
+  solo.spawnCount++;
+  const off=offsetDeg!=null?offsetDeg
+    :(Math.random()<0.5?-1:1)*(25+Math.random()*50); // 25–75° দূরে, ঘুরতেই হবে
+  solo.drone={
+    bearing:((solo.heading+off)%360+360)%360,
+    elevation:-8+Math.random()*26,
+    bornAt:Date.now()
+  };
+  const box=$('targets'); box.innerHTML='';
+  const t=document.createElement('div'); t.className='target'; t.textContent='🛸';
+  t.onclick=()=>{ if(solo.dronePos&&solo.dronePos.visible)soloHit(); };
+  box.appendChild(t); solo.droneEl=t;
+}
+function soloLoop(){
+  if(!solo.active||!solo.anchored)return;
+  const w=innerWidth,h=innerHeight;
+  if(solo.drone&&Date.now()-solo.drone.bornAt>9000)spawnDrone(); // পালিয়ে গেল, নতুনটা
+  if(solo.drone&&solo.heading!=null){
+    const p=Aim.projectTarget({heading:solo.heading,pitch:solo.pitch,
+      bearing:solo.drone.bearing,elevation:solo.drone.elevation,
+      width:w,height:h,fovH:60,crossY:0.44});
+    solo.dronePos=p;
+    const el=solo.droneEl;
+    if(p.visible){
+      el.style.display='flex';
+      el.style.transform=`translate(${p.x-37}px,${p.y-37}px)`;
+      const dist=Math.hypot(p.x-w/2,p.y-h*0.44);
+      el.classList.toggle('locked',dist<=62);
+      $('edgeArrow').style.display='none'; $('edgeLabel').style.display='none';
+    }else{
+      el.style.display='none';
+      // Edge arrow: কোন দিকে ঘুরতে হবে
+      const a=p.arrowAngle*Math.PI/180, cx=w/2, cy=h*0.44;
+      const ax=cx+Math.cos(a)*(w/2-58), ay=cy+Math.sin(a)*(h/2-120);
+      const arrow=$('edgeArrow'), label=$('edgeLabel');
+      arrow.style.display='block'; label.style.display='block';
+      arrow.style.transform=`translate(${ax-22}px,${ay-26}px) rotate(${p.arrowAngle}deg)`;
+      label.textContent='🛸 '+Math.round(Math.abs(p.relAz))+'°';
+      label.style.transform=`translate(${ax-26}px,${ay+24}px)`;
+    }
+  }
+  solo.raf=requestAnimationFrame(soloLoop);
+}
+function soloFire(photo){
+  solo.shots++;
+  if(solo.anchored){
+    const p=solo.dronePos;
+    const dist=p?Math.hypot(p.x-innerWidth/2,p.y-innerHeight*0.44):1e9;
+    if(p&&p.visible&&dist<=62){ soloHit(photo); return; }
+    banner('❌ Miss — crosshair drone-এর উপর আনো');
+    return;
+  }
+  if(photo)solo.photos.push({photo,at:Date.now()}); // fallback: tap-এ score
+}
+function soloHit(photo){
+  solo.hits++; solo.score+=10;
+  $('scorePill').textContent='⭐ '+solo.score;
+  beep(1300,.12,'sine'); buzz(40); banner('🎯 +10 HIT!');
+  const ph=photo||capturePhoto();
+  if(ph)solo.photos.push({photo:ph,at:Date.now()});
+  spawnDrone();
+}
+/* Fallback: sensor ছাড়া screen-space target (আগের মতো) */
+function spawnTarget(){
+  if(mode!=='solo'||!solo.active||Date.now()>solo.endsAt)return;
+  const box=$('targets'); box.innerHTML='';
+  const t=document.createElement('div'); t.className='target'; t.textContent='🛸';
+  t.style.transform=`translate(${(8+Math.random()*72)/100*innerWidth}px,${(16+Math.random()*46)/100*innerHeight}px)`;
+  t.onclick=()=>{
+    solo.hits++; solo.score+=10;
+    $('scorePill').textContent='⭐ '+solo.score;
+    beep(1300,.12,'sine'); buzz(40); banner('🎯 +10');
+    const photo=capturePhoto(); if(photo)solo.photos.push({photo,at:Date.now()});
+    box.innerHTML=''; spawnTarget();
+  };
+  box.appendChild(t);
+}
+function endSolo(){
+  if(mode!=='solo'||!solo.active)return;
+  solo.active=false;
+  clearInterval(solo.targetTimer); clearInterval(timerInt); clearTimeout(soloEndTimeout);
+  if(solo.raf)cancelAnimationFrame(solo.raf);
+  if(solo.onOrient)window.removeEventListener('deviceorientation',solo.onOrient);
+  $('targets').innerHTML='';
+  $('edgeArrow').style.display='none'; $('edgeLabel').style.display='none';
+  $('sensorNote').style.display='none';
+  show('end');
+  $('winner').textContent='⭐ Score: '+solo.score;
+  $('finalPlayers').innerHTML=`<div class="prow"><span>Drone hit</span><span>🎯 ${solo.hits}</span></div><div class="prow"><span>Shot নিয়েছ</span><span>🔫 ${solo.shots}</span></div>`;
+  $('gallery').innerHTML=solo.photos.map(ph=>`<figure><img src="${ph.photo}"><figcaption>🎯 hit shot</figcaption></figure>`).join('')||'<p class="note">কোনো ছবি নেই — camera চালু ছিল তো?</p>';
+  mode='online';
+}
+if(location.hash==='#solo')startSolo();
+if(location.hash==='#solo-sim')startSolo(18);
+if(location.hash==='#solo-sim-arrow')startSolo(120);
+</script>
+</body>
+</html>
