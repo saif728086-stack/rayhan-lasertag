@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: rayhan-lasertag
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start

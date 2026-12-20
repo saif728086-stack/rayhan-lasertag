@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  },
+  "description": "Camera laser tag \u2014 online rooms + offline solo targets. No ARCore needed.",
+  "main": "server.js",
+  "name": "rayhan-lasertag",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "1.0.0",
+  "engines": {
+    "node": "20.x"
+  }
+}
